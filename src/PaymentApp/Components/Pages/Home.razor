@@ -20,15 +20,16 @@
         <p>@product.Description</p>
         <fieldset>
             <legend>Optional choices</legend>
-            @foreach (var option in product.Options.Where(o => o.Active))
+            @foreach (var (option, index) in product.Options.Where(o => o.Active).Select((o, i) => (o, i)))
             {
                 <div class="option">
                     <label>
                         <input type="checkbox" checked="@selected.Contains(option.Id)"
+                               aria-describedby="@($"option-description-{index}")"
                                @onchange="e => ChangeOption(option.Id, e.Value is true)" />
                         <strong>@option.Name — @Money(option.Price)</strong>
                     </label>
-                    <p>@option.Description</p>
+                    <p id="@($"option-description-{index}")">@option.Description</p>
                 </div>
             }
         </fieldset>
