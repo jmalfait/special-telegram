@@ -3,7 +3,18 @@ using PaymentApp.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
-var catalog = builder.Configuration.GetSection("Catalog").Get<Catalog>() ?? new Catalog();
+var catalogSection = builder.Configuration.GetSection("Catalog");
+foreach (var productSection in catalogSection.GetSection("Products").GetChildren())
+{
+    if (string.IsNullOrWhiteSpace(productSection["Price"]))
+        throw new InvalidOperationException($"Catalog price is required at '{productSection.Path}:Price'.");
+    foreach (var optionSection in productSection.GetSection("Options").GetChildren())
+    {
+        if (string.IsNullOrWhiteSpace(optionSection["Price"]))
+            throw new InvalidOperationException($"Catalog price is required at '{optionSection.Path}:Price'.");
+    }
+}
+var catalog = catalogSection.Get<Catalog>() ?? new Catalog();
 catalog.Validate();
 builder.Services.AddSingleton(catalog);
 builder.Services.AddSingleton<IPriceCalculationService, PriceCalculationService>();
