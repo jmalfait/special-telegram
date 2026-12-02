@@ -87,7 +87,7 @@
 
 #components-reconnect-modal button {
     border: 0;
-    background-color: #6b9ed2;
+    background-color: #174b84;
     color: white;
     padding: 4px 24px;
     border-radius: 4px;
@@ -98,7 +98,7 @@
     }
 
     #components-reconnect-modal button:active {
-        background-color: #6b9ed2;
+        background-color: #174b84;
     }
 
 .components-rejoining-animation {
