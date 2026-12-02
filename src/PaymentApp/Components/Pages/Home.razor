@@ -1,0 +1,85 @@
+@page "/"
+@rendermode InteractiveServer
+@using System.Globalization
+@using PaymentApp.Services
+@inject Catalog Catalog
+@inject IPriceCalculationService Pricing
+
+<PageTitle>Product configurator</PageTitle>
+
+<main>
+    <h1>Product configurator</h1>
+    <p class="notice" role="status">Demonstration only: payments are not available. Do not use this application for real transactions.</p>
+    @if (product is null)
+    {
+        <p>No product is currently available.</p>
+    }
+    else
+    {
+        <h2>@product.Name — @Money(product.Price)</h2>
+        <p>@product.Description</p>
+        <fieldset>
+            <legend>Optional choices</legend>
+            @foreach (var option in product.Options.Where(o => o.Active))
+            {
+                <div class="option">
+                    <label>
+                        <input type="checkbox" checked="@selected.Contains(option.Id)"
+                               @onchange="e => ChangeOption(option.Id, e.Value is true)" />
+                        <strong>@option.Name — @Money(option.Price)</strong>
+                    </label>
+                    <p>@option.Description</p>
+                </div>
+            }
+        </fieldset>
+        <section aria-live="polite">
+            <h2>Order summary</h2>
+            @if (quote is not null)
+            {
+                <ul>
+                    <li>@quote.Product.Name — @Money(quote.Product.Price)</li>
+                    @foreach (var option in quote.Options)
+                    {
+                        <li>@option.Name — @Money(option.Price)</li>
+                    }
+                </ul>
+                <p><strong>Provisional total: @Money(quote.Total)</strong></p>
+            }
+            else
+            {
+                <p role="alert">@error</p>
+            }
+        </section>
+    }
+</main>
+
+@code {
+    private Product? product;
+    private readonly HashSet<string> selected = new(StringComparer.Ordinal);
+    private PriceQuote? quote;
+    private string? error;
+
+    protected override void OnInitialized()
+    {
+        product = Catalog.Products.FirstOrDefault(p => p.Active);
+        UpdateQuote();
+    }
+
+    private void ChangeOption(string id, bool isSelected)
+    {
+        if (isSelected) selected.Add(id);
+        else selected.Remove(id);
+        UpdateQuote();
+    }
+
+    private void UpdateQuote()
+    {
+        if (product is null) return;
+        var result = Pricing.Calculate(product.Id, selected);
+        quote = result.Quote;
+        error = result.Error;
+    }
+
+    private static string Money(decimal amount) =>
+        $"€ {amount.ToString("N2", CultureInfo.GetCultureInfo("nl-BE"))}";
+}
